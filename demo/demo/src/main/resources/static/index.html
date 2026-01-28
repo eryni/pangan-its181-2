@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Capitals - Location API</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to bottom, #0a0e27 0%, #1a1d3e 50%, #0f1729 100%);
+            color: #e0e7ff;
+            min-height: 100vh;
+            padding: 40px 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                    radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 80%, rgba(255, 71, 168, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .header-content {
+            display: inline-flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .globe-icon {
+            width: 60px;
+            height: 60px;
+            stroke: url(#gradient1);
+            filter: drop-shadow(0 0 20px rgba(120, 119, 198, 0.6));
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        h1 {
+            font-size: 3.5em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -2px;
+            text-shadow: 0 0 40px rgba(120, 119, 198, 0.3);
+        }
+
+        .subtitle {
+            color: #a5b4fc;
+            font-size: 1.2em;
+            font-weight: 400;
+            margin-bottom: 30px;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(120, 119, 198, 0.2);
+            padding: 15px 30px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-item svg {
+            width: 24px;
+            height: 24px;
+            stroke: #667eea;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #94a3b8;
+        }
+
+        .search-bar {
+            max-width: 600px;
+            margin: 0 auto 40px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 18px 50px 18px 50px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 2px solid rgba(120, 119, 198, 0.3);
+            border-radius: 50px;
+            color: #e0e7ff;
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            stroke: #64748b;
+        }
+
+        /* Table Container */
+        .capitals-table-container {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(120, 119, 198, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .capitals-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .capitals-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .capitals-table th {
+            padding: 18px 20px;
+            text-align: left;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 1px;
+            color: white;
+        }
+
+        .capitals-table tbody tr {
+            border-bottom: 1px solid rgba(120, 119, 198, 0.1);
+            transition: all 0.3s;
+        }
+
+        .capitals-table tbody tr:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .capitals-table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .capitals-table td {
+            padding: 18px 20px;
+            color: #e0e7ff;
+            vertical-align: middle;
+        }
+
+        /* Flag Column */
+        .flag-cell {
+            width: 80px;
+        }
+
+        .flag-thumbnail {
+            width: 60px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 2px solid rgba(120, 119, 198, 0.3);
+        }
+
+        .flag-placeholder-small {
+            width: 60px;
+            height: 40px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 6px;
+            border: 2px solid rgba(120, 119, 198, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .flag-placeholder-small svg {
+            width: 24px;
+            height: 24px;
+            stroke: #475569;
+            opacity: 0.5;
+        }
+
+        /* Capital Name */
+        .capital-name {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        /* Country Badge */
+        .country-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(102, 126, 234, 0.15);
+            padding: 6px 14px;
+            border-radius: 20px;
+            color: #667eea;
+            font-weight: 600;
+            font-size: 0.95em;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .country-badge svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        /* Info Pills */
+        .info-pills {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .info-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(120, 119, 198, 0.2);
+        }
+
+        .info-pill svg {
+            width: 18px;
+            height: 18px;
+            stroke: #667eea;
+        }
+
+        .info-pill-label {
+            font-size: 0.75em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 4px;
+        }
+
+        .info-pill-value {
+            font-weight: 600;
+            color: #e0e7ff;
+            font-size: 0.95em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 100px 20px;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(120, 119, 198, 0.2);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #a5b4fc;
+            font-size: 1.2em;
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 100px 20px;
+        }
+
+        .no-data svg {
+            width: 100px;
+            height: 100px;
+            stroke: #475569;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .no-data h3 {
+            color: #cbd5e1;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+
+        .no-data p {
+            color: #64748b;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5em;
+            }
+
+            .stats-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .capitals-table {
+                font-size: 0.85em;
+            }
+
+            .capitals-table th,
+            .capitals-table td {
+                padding: 12px;
+            }
+
+            .flag-cell {
+                width: 60px;
+            }
+
+            .flag-thumbnail,
+            .flag-placeholder-small {
+                width: 45px;
+                height: 30px;
+            }
+
+            .info-pills {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<svg style="position: absolute; width: 0; height: 0;">
+    <defs>
+        <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+        </linearGradient>
+    </defs>
+</svg>
+
+<div class="container">
+    <div class="header">
+        <div class="header-content">
+            <svg class="globe-icon" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <h1>World Capitals</h1>
+        </div>
+        <p class="subtitle">Submitted by Nela Ryne C. Pangan</p>
+    </div>
+
+    <div class="stats-bar" id="statsBar" style="display: none;">
+        <div class="stat-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <div>
+                <div class="stat-value" id="totalCountries">0</div>
+                <div class="stat-label">Countries</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input
+                type="text"
+                class="search-input"
+                id="searchInput"
+                placeholder="Search capitals or countries..."
+        >
+    </div>
+
+    <div id="loadingMessage" class="loading">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Loading capitals...</div>
+    </div>
+
+    <div id="errorMessage" class="error" style="display: none;"></div>
+
+    <div class="capitals-table-container" id="capitalsTableContainer" style="display: none;">
+        <table class="capitals-table" id="capitalsTable">
+            <thead>
+            <tr>
+                <th>Flag</th>
+                <th>Capital</th>
+                <th>Country</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody id="capitalsTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <div id="noDataMessage" style="display: none;">
+        <div class="no-data">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <h3>No Capitals Found</h3>
+            <p>Add some capitals to get started!</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allCapitals = [];
+
+    async function loadCapitals() {
+        try {
+            const response = await fetch('/api/capitals/all');
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            allCapitals = await response.json();
+
+            document.getElementById('loadingMessage').style.display = 'none';
+
+            if (!allCapitals || allCapitals.length === 0) {
+                showNoData();
+                return;
+            }
+
+            updateStats();
+            displayCapitals(allCapitals);
+
+        } catch (error) {
+            document.getElementById('loadingMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'block';
+            document.getElementById('errorMessage').textContent =
+                'Error loading capitals: ' + error.message;
+            console.error('Error:', error);
+        }
+    }
+
+    function updateStats() {
+        const uniqueCountries = new Set(allCapitals.map(cap => cap.country?.id)).size;
+        document.getElementById('totalCountries').textContent = uniqueCountries;
+        document.getElementById('statsBar').style.display = 'flex';
+    }
+
+    function displayCapitals(capitals) {
+        const tbody = document.getElementById('capitalsTableBody');
+        const container = document.getElementById('capitalsTableContainer');
+        const noData = document.getElementById('noDataMessage');
+
+        if (!capitals || capitals.length === 0) {
+            showNoData();
+            return;
+        }
+
+        container.style.display = 'block';
+        noData.style.display = 'none';
+
+        tbody.innerHTML = capitals.map(capital => `
+            <tr>
+                <td class="flag-cell">
+                    ${capital.flag ?
+            `<img src="${capital.flag}" alt="${capital.name} flag" class="flag-thumbnail" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="flag-placeholder-small" style="display: none;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <line x1="3" y1="9" x2="21" y2="9"/>
+                                <line x1="9" y1="21" x2="9" y2="9"/>
+                            </svg>
+                        </div>` :
+            `<div class="flag-placeholder-small">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <line x1="3" y1="9" x2="21" y2="9"/>
+                                <line x1="9" y1="21" x2="9" y2="9"/>
+                            </svg>
+                        </div>`
+        }
+                </td>
+                <td>
+                    <div class="capital-name">${capital.name || 'Unknown'}</div>
+                </td>
+                <td>
+                    <div class="country-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            <polyline points="9 22 9 12 15 12 15 22"/>
+                        </svg>
+                        ${capital.country?.name || 'Unknown Country'}
+                    </div>
+                </td>
+                <td>
+                    <div class="info-pills">
+                        <div class="info-pill">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                            <span class="info-pill-label">Area</span>
+                            <span class="info-pill-value">${capital.area ? capital.area.toLocaleString() + ' km²' : 'N/A'}</span>
+                        </div>
+                        <div class="info-pill">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            <span class="info-pill-label">Pop</span>
+                            <span class="info-pill-value">${capital.population ? capital.population.toLocaleString() : 'N/A'}</span>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function showNoData() {
+        document.getElementById('capitalsTableContainer').style.display = 'none';
+        document.getElementById('noDataMessage').style.display = 'block';
+    }
+
+    // Search functionality
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+
+        if (!searchTerm) {
+            displayCapitals(allCapitals);
+            return;
+        }
+
+        const filtered = allCapitals.filter(capital =>
+            capital.name?.toLowerCase().includes(searchTerm) ||
+            capital.country?.name?.toLowerCase().includes(searchTerm)
+        );
+
+        displayCapitals(filtered);
+    });
+
+    // Load data on page load
+    loadCapitals();
+</script>
+</body>
+</html>
